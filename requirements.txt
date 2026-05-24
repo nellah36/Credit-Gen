@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-dotenv
+pydantic
+sqlalchemy
+langchain
+langchain-google-genai
+faker
+python-multipart

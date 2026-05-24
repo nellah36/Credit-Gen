@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit-Gen | Trust Score</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; }
+        .score-circle {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="max-w-4xl mx-auto p-8">
+        <h1 class="text-4xl font-bold text-center text-indigo-700 mb-2">Credit-Gen</h1>
+        <p class="text-center text-gray-600 mb-10">Trust Score for New-to-Credit Graduates</p>
+
+        <div class="bg-white rounded-2xl shadow-xl p-8">
+            <div class="flex gap-4 mb-8">
+                <input id="phone" 
+                       type="text" 
+                       placeholder="Enter Phone Number (e.g. 9876543210)"
+                       class="flex-1 px-6 py-4 border border-gray-300 rounded-xl focus:outline-none focus:border-indigo-500 text-lg">
+                <button onclick="generateScore()"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-10 py-4 rounded-xl font-semibold text-lg transition">
+                    Generate Score
+                </button>
+            </div>
+
+            <div id="result" class="hidden">
+                <div class="flex justify-center mb-8">
+                    <div id="score-circle" class="score-circle border-8 border-indigo-500 text-indigo-600"></div>
+                </div>
+                
+                <h2 id="message" class="text-2xl font-semibold text-center mb-6"></h2>
+                
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="font-semibold text-green-600 mb-3">✅ Stability Signals</h3>
+                        <ul id="stability" class="space-y-2"></ul>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-orange-600 mb-3">⚠️ Risk Signals</h3>
+                        <ul id="risk" class="space-y-2"></ul>
+                    </div>
+                </div>
+
+                <div class="mt-8">
+                    <h3 class="font-semibold text-indigo-600 mb-3">💡 Tips to Improve Score</h3>
+                    <ul id="tips" class="space-y-3"></ul>
+                </div>
+            </div>
+        </div>
+
+        <p class="text-center text-xs text-gray-500 mt-8">Prototype for Gupshup Internship</p>
+    </div>
+
+    <script>
+        async function generateScore() {
+            const phone = document.getElementById('phone').value.trim();
+            if (!phone) {
+                alert("Please enter phone number");
+                return;
+            }
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.classList.add('hidden');
+
+            try {
+                const res = await fetch(`/api/generate-score?phone_number=${phone}`);
+                const data = await res.json();
+
+                // Fill score circle
+                document.getElementById('score-circle').innerHTML = data.score;
+                document.getElementById('score-circle').style.borderColor = data.score > 700 ? '#22c55e' : '#eab308';
+
+                document.getElementById('message').textContent = data.message;
+
+                // Stability signals
+                const stabilityList = document.getElementById('stability');
+                stabilityList.innerHTML = data.stability_signals.map(s => `<li class="text-gray-700">• ${s}</li>`).join('');
+
+                // Risk signals
+                const riskList = document.getElementById('risk');
+                riskList.innerHTML = data.risk_signals.map(s => `<li class="text-gray-700">• ${s}</li>`).join('');
+
+                // Tips
+                const tipsList = document.getElementById('tips');
+                tipsList.innerHTML = data.tips.map(t => `<li class="bg-gray-100 p-3 rounded-lg">→ ${t}</li>`).join('');
+
+                resultDiv.classList.remove('hidden');
+            } catch (err) {
+                alert("Error generating score. Make sure server is running.");
+            }
+        }
+    </script>
+</body>
+</html>

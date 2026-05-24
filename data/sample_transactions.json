@@ -1,0 +1,40 @@
+{
+  "merchants": {
+    "merchant_alpha": [
+      {
+        "txn_id": "txn_001",
+        "amount": 1250.0,
+        "currency": "INR",
+        "status": "settled",
+        "channel": "upi",
+        "timestamp": "2025-05-01T10:15:00Z"
+      },
+      {
+        "txn_id": "txn_002",
+        "amount": 890.5,
+        "currency": "INR",
+        "status": "settled",
+        "channel": "card",
+        "timestamp": "2025-05-03T14:22:00Z"
+      }
+    ],
+    "merchant_beta": [
+      {
+        "txn_id": "txn_101",
+        "amount": 450.0,
+        "currency": "INR",
+        "status": "settled",
+        "channel": "wallet",
+        "timestamp": "2025-05-02T11:00:00Z"
+      },
+      {
+        "txn_id": "txn_102",
+        "amount": 320.0,
+        "currency": "INR",
+        "status": "refunded",
+        "channel": "card",
+        "timestamp": "2025-05-04T16:30:00Z"
+      }
+    ]
+  }
+}
