@@ -1,9 +1,11 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-import os
 
 from app.config import settings
+
+logging.basicConfig(level=logging.INFO)
 from app.database import engine, Base
 from app.routers.trust_score import router as trust_router
 import app.models.models  # noqa: F401 — register tables with Base.metadata

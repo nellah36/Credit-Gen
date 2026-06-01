@@ -3,6 +3,7 @@ uvicorn[standard]
 jinja2
 python-dotenv
 pydantic
+pydantic-settings
 sqlalchemy
 langchain
 langchain-google-genai
