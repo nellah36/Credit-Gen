@@ -51,7 +51,7 @@ def create_trust_score_for_phone(phone_number: str, db: Session) -> TrustScoreRe
 
     return TrustScoreResponse(
         score=score_result["score"],
-        message=f"Your Trust Score is {score_result['score']}/900",
+        message=score_result["message"],
         stability_signals=score_result["stability_signals"],
         risk_signals=score_result["risk_signals"],
         tips=score_result["tips"],

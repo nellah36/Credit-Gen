@@ -26,7 +26,11 @@ app.include_router(trust_router)
 
 @app.get("/ui")
 async def ui(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
+
+@app.get("/ui/history")
+async def ui_history(request: Request):
+    return templates.TemplateResponse(request=request, name="history.html")
 
 
 @app.get("/")
