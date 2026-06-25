@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Credit-Gen | Score History</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; }
-        
+
         .glass-panel {
             background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(10px);
@@ -22,37 +23,39 @@
             transition: all 0.6s ease-out;
         }
 
-        .fade-in-up.show {
-            opacity: 1;
-            transform: translateY(0);
-        }
+        .fade-in-up.show { opacity: 1; transform: translateY(0); }
 
         .spinner {
             border: 3px solid rgba(79, 70, 229, 0.3);
             border-radius: 50%;
             border-top: 3px solid #4f46e5;
-            width: 20px;
-            height: 20px;
+            width: 20px; height: 20px;
             animation: spin 1s linear infinite;
         }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
         .bg-gradient-primary {
             background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
         }
+
+        .expand-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s ease-out;
+        }
+
+        .expand-body.open { max-height: 600px; }
+
+        .chevron { transition: transform 0.25s ease; }
+        .chevron.open { transform: rotate(180deg); }
     </style>
 </head>
 <body class="bg-slate-50 min-h-screen relative overflow-x-hidden">
-    <!-- Background decorations -->
-    <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
-    <div class="fixed top-[20%] right-[-10%] w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+    <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-indigo-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
+    <div class="fixed top-[20%] right-[-10%] w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl opacity-30"></div>
 
     <div class="max-w-4xl mx-auto px-4 py-12 relative z-10">
-        <!-- Header -->
         <header class="text-center mb-12 fade-in-up show">
             <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-gray-900 mb-2">Score History</h1>
             <p class="text-lg text-gray-600 font-medium">Track your Trust Score trend over time</p>
@@ -64,54 +67,287 @@
             </div>
         </header>
 
-        <!-- Main Card -->
-        <div class="glass-panel rounded-3xl p-6 md:p-8 mb-12 fade-in-up show max-w-2xl mx-auto">
-            <div class="flex flex-col md:flex-row gap-4 mb-2">
-                <div class="flex-1 relative">
-                    <input id="phone" 
-                           type="tel" 
-                           placeholder="Enter your registered mobile number"
-                           class="w-full px-6 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-lg font-medium text-gray-800 transition-all bg-white"
-                           maxlength="15">
-                </div>
+        <!-- Search -->
+        <div class="glass-panel rounded-3xl p-6 md:p-8 mb-8 fade-in-up show max-w-2xl mx-auto">
+            <div class="flex flex-col md:flex-row gap-4">
+                <input id="phone" type="tel" placeholder="Enter your mobile number"
+                    class="flex-1 px-6 py-3 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-lg font-medium text-gray-800 bg-white"
+                    maxlength="15">
                 <button id="fetchBtn" onclick="fetchHistory()"
-                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold text-lg transition-all duration-300 flex items-center justify-center min-w-[140px] shadow-md shadow-indigo-500/30 hover:shadow-lg">
+                    class="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3 rounded-xl font-semibold text-lg transition-all flex items-center justify-center min-w-[140px] shadow-md shadow-indigo-500/30">
                     <span id="btnText">View History</span>
-                    <div id="btnSpinner" class="spinner hidden ml-2 border-t-white border-white/30"></div>
+                    <div id="btnSpinner" class="spinner hidden ml-2"></div>
                 </button>
             </div>
-            
-            <div id="errorMsg" class="hidden mt-4 p-4 rounded-lg bg-red-50 text-red-600 text-sm font-medium border border-red-100">
-            </div>
+            <div id="errorMsg" class="hidden mt-4 p-4 rounded-lg bg-red-50 text-red-600 text-sm font-medium border border-red-100"></div>
         </div>
 
-        <!-- Timeline Section -->
-        <div id="timelineContainer" class="hidden max-w-3xl mx-auto fade-in-up">
-            <h2 class="text-xl font-bold text-gray-800 mb-6 px-2">Past Assessments</h2>
-            <div id="timelineList" class="space-y-6">
-                <!-- Data populated here -->
+        <!-- Results -->
+        <div id="resultsContainer" class="hidden space-y-6">
+            <!-- Summary stats -->
+            <div id="summaryPanel" class="glass-panel rounded-3xl p-6 md:p-8 fade-in-up">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-500 mb-1">Overview</p>
+                        <h2 class="text-xl font-bold text-gray-900">Your Score Journey</h2>
+                        <p id="summaryMeta" class="text-sm text-gray-500 mt-1"></p>
+                    </div>
+                    <div id="trendBadge" class="self-start px-4 py-2 rounded-xl text-sm font-bold"></div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-indigo-50 rounded-2xl p-4 border border-indigo-100">
+                        <p class="text-xs text-indigo-500 font-semibold uppercase mb-1">Latest</p>
+                        <p id="statLatest" class="text-2xl font-bold text-indigo-700">—</p>
+                        <p id="statDelta" class="text-xs font-medium mt-1"></p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-gray-100">
+                        <p class="text-xs text-gray-400 font-semibold uppercase mb-1">Average</p>
+                        <p id="statAvg" class="text-2xl font-bold text-gray-800">—</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-gray-100">
+                        <p class="text-xs text-gray-400 font-semibold uppercase mb-1">Highest</p>
+                        <p id="statHigh" class="text-2xl font-bold text-green-600">—</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 border border-gray-100">
+                        <p class="text-xs text-gray-400 font-semibold uppercase mb-1">Lowest</p>
+                        <p id="statLow" class="text-2xl font-bold text-amber-600">—</p>
+                    </div>
+                </div>
             </div>
-            <div id="emptyState" class="hidden text-center py-12 px-6 bg-white rounded-3xl border border-gray-100 shadow-sm">
+
+            <!-- Chart -->
+            <div id="chartPanel" class="glass-panel rounded-3xl p-6 md:p-8 fade-in-up">
+                <h3 class="font-bold text-gray-800 mb-1">Score Trend</h3>
+                <p class="text-xs text-gray-400 mb-4">Chronological view of your last assessments</p>
+                <div class="relative h-64 md:h-72">
+                    <canvas id="scoreChart"></canvas>
+                </div>
+                <p id="singlePointNote" class="hidden text-center text-sm text-gray-400 mt-4">
+                    Generate another assessment to see your score trend over time.
+                </p>
+            </div>
+
+            <!-- Timeline -->
+            <div id="timelineSection" class="fade-in-up">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 px-2">Assessment Timeline</h2>
+                <div id="timelineList" class="space-y-4"></div>
+            </div>
+
+            <div id="emptyState" class="hidden text-center py-12 px-6 glass-panel rounded-3xl">
                 <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                 <h3 class="text-lg font-bold text-gray-700">No History Found</h3>
-                <p class="text-gray-500 mt-2">We couldn't find any generated scores for this number.</p>
+                <p class="text-gray-500 mt-2">We couldn't find any assessments for this number.</p>
+                <a href="/ui" class="inline-block mt-4 text-indigo-600 font-semibold hover:text-indigo-800">Generate your first score →</a>
             </div>
         </div>
     </div>
 
     <script>
+        let chartInstance = null;
+
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
         function formatDate(dateStr) {
-            const date = new Date(dateStr);
-            return date.toLocaleDateString('en-IN', {
+            return new Date(dateStr).toLocaleDateString('en-IN', {
                 year: 'numeric', month: 'short', day: 'numeric',
                 hour: '2-digit', minute: '2-digit'
             });
         }
 
-        function getScoreColorClass(score) {
-            if (score < 550) return { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200' };
-            if (score <= 700) return { bg: 'bg-orange-100', text: 'text-orange-700', border: 'border-orange-200' };
-            return { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200' };
+        function scoreStyle(score) {
+            if (score < 550) return { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-300', bar: '#ef4444' };
+            if (score <= 700) return { bg: 'bg-amber-100', text: 'text-amber-700', border: 'border-amber-300', bar: '#f59e0b' };
+            return { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-300', bar: '#22c55e' };
+        }
+
+        function deltaHtml(delta) {
+            if (delta == null) return '';
+            if (delta > 0) return `<span class="text-green-600 font-semibold">↑ +${delta}</span>`;
+            if (delta < 0) return `<span class="text-red-600 font-semibold">↓ ${delta}</span>`;
+            return `<span class="text-gray-500 font-semibold">→ 0</span>`;
+        }
+
+        function trendBadge(trend, delta) {
+            const map = {
+                improving: { cls: 'bg-green-100 text-green-700', label: '↑ Improving' },
+                declining: { cls: 'bg-red-100 text-red-700', label: '↓ Declining' },
+                stable: { cls: 'bg-gray-100 text-gray-600', label: '→ Stable' },
+                insufficient_data: { cls: 'bg-indigo-100 text-indigo-600', label: 'First Assessment' },
+            };
+            const t = map[trend] || map.insufficient_data;
+            const extra = delta != null && trend !== 'insufficient_data' ? ` (${delta > 0 ? '+' : ''}${delta})` : '';
+            return `<span class="${t.cls} px-4 py-2 rounded-xl text-sm font-bold">${t.label}${extra}</span>`;
+        }
+
+        function renderChart(chartData) {
+            const canvas = document.getElementById('scoreChart');
+            const note = document.getElementById('singlePointNote');
+
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+            if (!chartData || chartData.length === 0) {
+                canvas.parentElement.classList.add('hidden');
+                return;
+            }
+
+            canvas.parentElement.classList.remove('hidden');
+            note.classList.toggle('hidden', chartData.length > 1);
+
+            const labels = chartData.map(p => p.label);
+            const scores = chartData.map(p => p.score);
+            const colors = scores.map(s => scoreStyle(s).bar);
+
+            chartInstance = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Trust Score',
+                        data: scores,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                        pointBackgroundColor: colors,
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 6,
+                        pointHoverRadius: 8,
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.35,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1e1b4b',
+                            padding: 12,
+                            callbacks: {
+                                label: ctx => `Score: ${ctx.parsed.y}/900`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 300,
+                            max: 900,
+                            ticks: { stepSize: 100, font: { size: 11 } },
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        }
+                    },
+                    onClick: (_, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            window.location.href = `/ui/report/${chartData[idx].assessment_id}`;
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderSummary(summary) {
+            document.getElementById('summaryMeta').textContent =
+                `${summary.total_assessments} assessment${summary.total_assessments !== 1 ? 's' : ''} on record`;
+
+            document.getElementById('trendBadge').innerHTML =
+                trendBadge(summary.trend, summary.delta_since_previous);
+
+            document.getElementById('statLatest').textContent = summary.latest_score ?? '—';
+            document.getElementById('statDelta').innerHTML =
+                summary.delta_since_previous != null
+                    ? `vs previous: ${deltaHtml(summary.delta_since_previous)}`
+                    : 'first recorded score';
+            document.getElementById('statAvg').textContent = summary.average_score ?? '—';
+            document.getElementById('statHigh').textContent = summary.highest_score ?? '—';
+            document.getElementById('statLow').textContent = summary.lowest_score ?? '—';
+        }
+
+        function toggleExpand(btn) {
+            const body = btn.closest('.assessment-card').querySelector('.expand-body');
+            const chevron = btn.querySelector('.chevron');
+            body.classList.toggle('open');
+            chevron.classList.toggle('open');
+        }
+
+        function renderTimeline(assessments) {
+            const list = document.getElementById('timelineList');
+            list.innerHTML = '';
+
+            assessments.forEach((item, idx) => {
+                const style = scoreStyle(item.score);
+                const card = document.createElement('div');
+                card.className = `assessment-card glass-panel rounded-2xl border-l-4 ${style.border} overflow-hidden transition-all hover:shadow-lg`;
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(12px)';
+                card.style.transition = 'all 0.4s ease-out';
+
+                const stabilityHtml = (item.stability_signals || []).map(s =>
+                    `<li class="flex items-start text-sm"><span class="text-green-500 mr-2">✓</span><span class="text-gray-600">${escapeHtml(s)}</span></li>`
+                ).join('');
+                const riskHtml = (item.risk_signals || []).map(s =>
+                    `<li class="flex items-start text-sm"><span class="text-orange-500 mr-2">!</span><span class="text-gray-600">${escapeHtml(s)}</span></li>`
+                ).join('');
+                const tipsHtml = (item.tips || []).map(t =>
+                    `<li class="text-sm text-gray-600 flex items-start"><span class="text-indigo-400 mr-2">→</span>${escapeHtml(t)}</li>`
+                ).join('');
+
+                card.innerHTML = `
+                    <div class="p-5 md:p-6">
+                        <div class="flex items-start justify-between gap-4">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap mb-1">
+                                    <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">${formatDate(item.created_at)}</span>
+                                    <span class="text-xs font-bold px-2 py-0.5 rounded-full ${style.bg} ${style.text}">${escapeHtml(item.score_band_label)}</span>
+                                    ${item.delta != null ? `<span class="text-xs">${deltaHtml(item.delta)} <span class="text-gray-400">vs prior</span></span>` : ''}
+                                </div>
+                                <p class="font-medium text-gray-800 text-sm md:text-base leading-snug">${escapeHtml(item.message || 'Trust score assessment')}</p>
+                            </div>
+                            <div class="flex-shrink-0 text-center p-3 rounded-xl ${style.bg} border ${style.border} min-w-[72px]">
+                                <span class="text-2xl font-bold ${style.text}">${item.score}</span>
+                                <span class="block text-[10px] font-bold ${style.text} uppercase opacity-70">Score</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                            <button onclick="toggleExpand(this)" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                                Details
+                                <svg class="w-4 h-4 chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                            </button>
+                            <a href="/ui/report/${item.assessment_id}" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1">
+                                Full Report
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="expand-body border-t border-gray-100 bg-slate-50/50">
+                        <div class="p-5 md:p-6 grid md:grid-cols-2 gap-5">
+                            <div>
+                                <h4 class="text-xs font-bold text-green-700 uppercase mb-2">Stability</h4>
+                                <ul class="space-y-2">${stabilityHtml || '<li class="text-sm text-gray-400 italic">None</li>'}</ul>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-orange-700 uppercase mb-2">Risk</h4>
+                                <ul class="space-y-2">${riskHtml || '<li class="text-sm text-gray-400 italic">None</li>'}</ul>
+                            </div>
+                            <div class="md:col-span-2">
+                                <h4 class="text-xs font-bold text-indigo-700 uppercase mb-2">Tips</h4>
+                                <ul class="space-y-1">${tipsHtml || '<li class="text-sm text-gray-400 italic">None</li>'}</ul>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                list.appendChild(card);
+                setTimeout(() => { card.style.opacity = '1'; card.style.transform = 'translateY(0)'; }, 80 * idx);
+            });
         }
 
         async function fetchHistory() {
@@ -120,9 +356,12 @@
             const btnText = document.getElementById('btnText');
             const btnSpinner = document.getElementById('btnSpinner');
             const errorMsg = document.getElementById('errorMsg');
-            const container = document.getElementById('timelineContainer');
-            const timelineList = document.getElementById('timelineList');
+            const results = document.getElementById('resultsContainer');
             const emptyState = document.getElementById('emptyState');
+            const summaryPanel = document.getElementById('summaryPanel');
+            const chartPanel = document.getElementById('chartPanel');
+            const timelineSection = document.getElementById('timelineSection');
+            const timelineList = document.getElementById('timelineList');
 
             if (!phone) {
                 const input = document.getElementById('phone');
@@ -131,74 +370,61 @@
                 return;
             }
 
-            // Loading state
             btn.disabled = true;
-            btnText.textContent = "Loading...";
+            btnText.textContent = 'Loading...';
             btnSpinner.classList.remove('hidden');
             errorMsg.classList.add('hidden');
-            container.classList.add('hidden');
-            timelineList.innerHTML = '';
+            results.classList.add('hidden');
             emptyState.classList.add('hidden');
+            timelineList.innerHTML = '';
+            if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
             try {
                 const res = await fetch(`/api/history/${encodeURIComponent(phone)}`);
-                if(!res.ok) throw new Error("Could not fetch history");
-                
+                if (!res.ok) throw new Error('Could not fetch history');
                 const data = await res.json();
-                
-                container.classList.remove('hidden');
-                
-                if (data.length === 0) {
+
+                results.classList.remove('hidden');
+
+                if (!data.assessments || data.assessments.length === 0) {
+                    summaryPanel.classList.add('hidden');
+                    chartPanel.classList.add('hidden');
+                    timelineSection.classList.add('hidden');
                     emptyState.classList.remove('hidden');
                 } else {
-                    data.forEach((item, idx) => {
-                        const style = getScoreColorClass(item.score);
-                        const card = document.createElement('div');
-                        card.className = `glass-panel rounded-2xl p-6 border-l-4 ${style.border.replace('border-', 'border-l-')} transition-all hover:shadow-lg hover:-translate-y-1 block`;
-                        
-                        // Parse tips from JSON/Array if needed (FastAPI returns them as lists in our implementation, SQLAlchemy json column)
-                        const tipsList = Array.isArray(item.tips) ? item.tips.slice(0, 2).map(t => `<li class="text-xs text-gray-500 flex items-start mt-1"><span class="mr-1 text-gray-400">•</span>${t}</li>`).join('') : '';
+                    emptyState.classList.add('hidden');
+                    summaryPanel.classList.remove('hidden');
+                    chartPanel.classList.remove('hidden');
+                    timelineSection.classList.remove('hidden');
 
-                        card.innerHTML = `
-                            <div class="flex items-start justify-between">
-                                <div>
-                                    <div class="text-xs font-semibold text-gray-400 tracking-wider uppercase mb-1">${formatDate(item.created_at)}</div>
-                                    <div class="font-medium text-gray-800 text-sm md:text-base pr-4 line-clamp-2 leading-snug break-words">Based on the uploaded mock data parameters and risk profile analysis.</div>
-                                    <ul class="mt-3 px-1 border-l-2 border-indigo-100 ml-1">
-                                        ${tipsList}
-                                    </ul>
-                                </div>
-                                <div class="flex-shrink-0 flex flex-col items-center justify-center p-3 rounded-xl ${style.bg} border ${style.border} min-w-[80px]">
-                                    <span class="text-2xl font-bold ${style.text}">${item.score}</span>
-                                    <span class="text-[10px] font-bold ${style.text} uppercase tracking-wider mt-1 opacity-80">Score</span>
-                                </div>
-                            </div>
-                        `;
-                        // Staggered entry animation
-                        card.style.opacity = '0';
-                        card.style.transform = 'translateY(15px)';
-                        card.style.transition = 'all 0.4s ease-out';
-                        timelineList.appendChild(card);
-                        
-                        setTimeout(() => {
-                            card.style.opacity = '1';
-                            card.style.transform = 'translateY(0)';
-                        }, 100 * idx);
+                    renderSummary(data.summary);
+                    renderChart(data.chart_data);
+                    renderTimeline(data.assessments);
+
+                    document.querySelectorAll('.fade-in-up').forEach((el, i) => {
+                        setTimeout(() => el.classList.add('show'), 60 * i);
                     });
                 }
-                
-                setTimeout(() => container.classList.add('show'), 50);
-
             } catch (err) {
                 console.error(err);
-                errorMsg.textContent = "Error fetching history. Make sure the server backend is running.";
+                errorMsg.textContent = 'Error fetching history. Make sure the server is running.';
                 errorMsg.classList.remove('hidden');
             } finally {
-                // Restore button
                 btn.disabled = false;
-                btnText.textContent = "View History";
+                btnText.textContent = 'View History';
                 btnSpinner.classList.add('hidden');
             }
+        }
+
+        document.getElementById('phone').addEventListener('keydown', e => {
+            if (e.key === 'Enter') fetchHistory();
+        });
+
+        // Auto-load if phone is in URL query param
+        const urlPhone = new URLSearchParams(window.location.search).get('phone');
+        if (urlPhone) {
+            document.getElementById('phone').value = urlPhone;
+            fetchHistory();
         }
     </script>
 </body>

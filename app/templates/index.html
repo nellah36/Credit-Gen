@@ -110,7 +110,7 @@
             </div>
             <p class="text-xl text-gray-600 font-medium">Trust Score for New India</p>
             <p class="text-md text-gray-500 mt-2 max-w-2xl mx-auto">Providing accurate financial footprint analysis for fresh graduates and the unbanked.</p>
-            <div class="mt-6">
+            <div class="mt-6 flex items-center justify-center gap-6">
                 <a href="/ui/history" class="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium transition-colors">
                     View Past Assessments
                     <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
@@ -145,10 +145,15 @@
             <!-- Result Area -->
             <div id="result" class="hidden mt-12 border-t border-gray-100 pt-10">
                 <div class="flex flex-col items-center justify-center mb-10 fade-in-up" id="scoreSection">
+                    <div id="scoreBandBadge" class="hidden mb-3 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide"></div>
                     <div class="score-circle-container mb-4">
                         <div id="score-circle" class="score-circle text-gray-800 bg-white">0</div>
                     </div>
                     <h2 id="message" class="text-2xl font-bold text-gray-800 text-center"></h2>
+                    <a id="reportLink" href="#" class="hidden mt-6 inline-flex items-center px-6 py-3 bg-white border-2 border-indigo-200 text-indigo-700 rounded-xl font-semibold hover:bg-indigo-50 hover:border-indigo-300 transition-all no-print">
+                        View Full Report
+                        <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </a>
                 </div>
                 
                 <div class="grid md:grid-cols-2 gap-8 mb-8">
@@ -221,6 +226,15 @@
     </div>
 
     <script>
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
         // Start animation helper
         function triggerAnimations() {
             setTimeout(() => document.getElementById('scoreSection').classList.add('show'), 100);
@@ -247,6 +261,8 @@
                 }
             });
             document.getElementById('result').classList.add('hidden');
+            document.getElementById('reportLink').classList.add('hidden');
+            document.getElementById('scoreBandBadge').classList.add('hidden');
         }
 
         async function generateScore() {
@@ -297,6 +313,29 @@
                     textColorClass = 'text-yellow-500';
                 }
 
+                // Score band badge
+                const bandBadge = document.getElementById('scoreBandBadge');
+                if (data.score_band_label) {
+                    bandBadge.textContent = data.score_band_label;
+                    bandBadge.className = `mb-3 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide ${
+                        data.score < 550 ? 'bg-red-100 text-red-700' :
+                        data.score <= 700 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'
+                    }`;
+                    bandBadge.classList.remove('hidden');
+                }
+
+                // Full report link
+                if (data.assessment_id) {
+                    const reportLink = document.getElementById('reportLink');
+                    reportLink.href = `/ui/report/${data.assessment_id}`;
+                    reportLink.classList.remove('hidden');
+                }
+
+                // Update history link with phone for convenience
+                const historyLinks = document.querySelectorAll('a[href="/ui/history"]');
+                const phoneVal = document.getElementById('phone').value.trim();
+                historyLinks.forEach(a => { a.href = `/ui/history?phone=${encodeURIComponent(phoneVal)}`; });
+
                 // Fill score circle
                 const circle = document.getElementById('score-circle');
                 circle.innerHTML = `<span class="${textColorClass}">${data.score}</span>`;
@@ -309,14 +348,14 @@
                 // Stability signals
                 const stabilityList = document.getElementById('stability');
                 stabilityList.innerHTML = data.stability_signals.map(s => 
-                    `<li class="flex items-start"><span class="text-green-500 mr-2">✓</span><span class="text-gray-700 font-medium">${s}</span></li>`
+                    `<li class="flex items-start"><span class="text-green-500 mr-2">✓</span><span class="text-gray-700 font-medium">${escapeHtml(s)}</span></li>`
                 ).join('');
 
                 // Risk signals
                 const riskList = document.getElementById('risk');
                 if (data.risk_signals && data.risk_signals.length > 0) {
                     riskList.innerHTML = data.risk_signals.map(s => 
-                        `<li class="flex items-start"><span class="text-orange-500 mr-2">!</span><span class="text-gray-700 font-medium">${s}</span></li>`
+                        `<li class="flex items-start"><span class="text-orange-500 mr-2">!</span><span class="text-gray-700 font-medium">${escapeHtml(s)}</span></li>`
                     ).join('');
                 } else {
                     riskList.innerHTML = `<li class="text-gray-500 italic">No significant risk signals found.</li>`;
@@ -325,7 +364,7 @@
                 // Tips
                 const tipsList = document.getElementById('tips');
                 tipsList.innerHTML = data.tips.map(t => 
-                    `<li class="bg-white p-3 rounded-xl border border-indigo-50 shadow-sm flex items-start"><span class="text-indigo-500 mr-2 mt-0.5">→</span><span class="text-gray-700 text-sm font-medium leading-tight">${t}</span></li>`
+                    `<li class="bg-white p-3 rounded-xl border border-indigo-50 shadow-sm flex items-start"><span class="text-indigo-500 mr-2 mt-0.5">→</span><span class="text-gray-700 text-sm font-medium leading-tight">${escapeHtml(t)}</span></li>`
                 ).join('');
 
                 document.getElementById('result').classList.remove('hidden');

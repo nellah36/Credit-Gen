@@ -1,17 +1,18 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from app.config import settings
 
 logging.basicConfig(level=logging.INFO)
-from app.database import engine, Base
+from app.database import init_db
 from app.routers.trust_score import router as trust_router
 import app.models.models  # noqa: F401 — register tables with Base.metadata
 
-# Create tables
-Base.metadata.create_all(bind=engine)
+# Create tables and run lightweight migrations
+init_db()
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -31,6 +32,21 @@ async def ui(request: Request):
 @app.get("/ui/history")
 async def ui_history(request: Request):
     return templates.TemplateResponse(request=request, name="history.html")
+
+
+@app.get("/ui/report/{assessment_id}")
+async def ui_report(request: Request, assessment_id: int):
+    return templates.TemplateResponse(
+        request=request,
+        name="report.html",
+        context={"assessment_id": assessment_id},
+    )
+
+
+@app.get("/report/{assessment_id}")
+async def report_shortcut(assessment_id: int):
+    """Shortcut URL for sharing assessment reports."""
+    return RedirectResponse(url=f"/ui/report/{assessment_id}")
 
 
 @app.get("/")

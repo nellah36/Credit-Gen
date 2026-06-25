@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credit-Gen | Assessment Report</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.1);
+        }
+
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+        }
+
+        .factor-bar {
+            height: 10px;
+            border-radius: 9999px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        .factor-bar-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0;
+        }
+
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(16px);
+            transition: all 0.5s ease-out;
+        }
+
+        .fade-in-up.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .spinner {
+            border: 4px solid rgba(79, 70, 229, 0.2);
+            border-radius: 50%;
+            border-top: 4px solid #4f46e5;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .glass-panel { box-shadow: none !important; border: 1px solid #e5e7eb !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <div class="max-w-4xl mx-auto px-4 py-10">
+        <!-- Nav -->
+        <div class="flex items-center justify-between mb-8 no-print">
+            <a href="/ui" class="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-medium">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Back to Generator
+            </a>
+            <div class="flex gap-2">
+                <button onclick="copyReportLink()" class="px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">
+                    Copy Link
+                </button>
+                <button onclick="window.print()" class="px-4 py-2 text-sm font-medium text-white bg-gradient-primary rounded-xl hover:shadow-md transition-all">
+                    Print Report
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div id="loadingState" class="glass-panel rounded-3xl p-16 text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-gray-600 font-medium">Loading assessment report...</p>
+        </div>
+
+        <!-- Error -->
+        <div id="errorState" class="hidden glass-panel rounded-3xl p-12 text-center">
+            <div class="text-red-500 text-5xl mb-4">!</div>
+            <h2 class="text-xl font-bold text-gray-800 mb-2">Report Not Found</h2>
+            <p id="errorText" class="text-gray-500 mb-6">This assessment does not exist or has been removed.</p>
+            <a href="/ui" class="inline-block px-6 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700">Generate New Score</a>
+        </div>
+
+        <!-- Report Content -->
+        <div id="reportContent" class="hidden space-y-6">
+            <!-- Header card -->
+            <div class="glass-panel rounded-3xl p-8 fade-in-up" id="heroCard">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-500 mb-2">Trust Score Assessment</p>
+                        <h1 class="text-2xl md:text-3xl font-bold text-gray-900 mb-2">Credit-Gen Report</h1>
+                        <p id="reportMeta" class="text-sm text-gray-500"></p>
+                    </div>
+                    <div class="flex flex-col items-center md:items-end">
+                        <div id="scoreBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3"></div>
+                        <div id="scoreDisplay" class="text-6xl font-bold"></div>
+                        <p class="text-sm text-gray-400 mt-1">out of 900</p>
+                    </div>
+                </div>
+                <p id="reportMessage" class="mt-6 text-lg text-gray-700 leading-relaxed border-t border-gray-100 pt-6"></p>
+            </div>
+
+            <!-- Persona + metrics -->
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="glass-panel rounded-2xl p-6 fade-in-up" id="personaCard">
+                    <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                        Financial Profile
+                    </h3>
+                    <div id="personaInfo" class="space-y-3 text-sm"></div>
+                </div>
+                <div class="glass-panel rounded-2xl p-6 fade-in-up" id="metricsCard">
+                    <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                        Key Metrics
+                    </h3>
+                    <div id="keyMetrics" class="grid grid-cols-2 gap-3 text-sm"></div>
+                </div>
+            </div>
+
+            <!-- Factor breakdown -->
+            <div class="glass-panel rounded-2xl p-6 fade-in-up" id="factorsCard">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="font-bold text-gray-800 text-lg">Score Factor Breakdown</h3>
+                    <span id="weightedAvg" class="text-sm font-medium text-gray-500"></span>
+                </div>
+                <p class="text-xs text-gray-400 mb-4">Computed by rules engine — each factor scored 0–100, weighted to produce your final score.</p>
+                <div id="factorBars" class="space-y-5"></div>
+            </div>
+
+            <!-- Signals -->
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-green-50/60 rounded-2xl p-6 border border-green-100 fade-in-up" id="stabilityCard">
+                    <h3 class="font-bold text-green-800 mb-4">Stability Signals</h3>
+                    <ul id="stabilityList" class="space-y-3"></ul>
+                </div>
+                <div class="bg-orange-50/60 rounded-2xl p-6 border border-orange-100 fade-in-up" id="riskCard">
+                    <h3 class="font-bold text-orange-800 mb-4">Risk Signals</h3>
+                    <ul id="riskList" class="space-y-3"></ul>
+                </div>
+            </div>
+
+            <!-- Tips -->
+            <div class="bg-indigo-50/60 rounded-2xl p-6 border border-indigo-100 fade-in-up" id="tipsCard">
+                <h3 class="font-bold text-indigo-800 mb-4">Improvement Roadmap</h3>
+                <ul id="tipsList" class="grid md:grid-cols-2 gap-3"></ul>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center text-xs text-gray-400 py-4 no-print">
+                <p>Assessment ID: <span id="footerId"></span> · Powered by Credit-Gen Rules Engine + AI Explanation</p>
+                <p class="mt-1" id="footerSource"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ASSESSMENT_ID = {{ assessment_id }};
+
+        function escapeHtml(str) {
+            if (str == null) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatCurrency(n) {
+            if (n == null) return '—';
+            return '₹' + Number(n).toLocaleString('en-IN');
+        }
+
+        function formatDate(dateStr) {
+            return new Date(dateStr).toLocaleDateString('en-IN', {
+                year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+        }
+
+        function scoreColors(score) {
+            if (score < 550) return { text: 'text-red-600', badge: 'bg-red-100 text-red-700', bar: 'bg-red-500' };
+            if (score <= 700) return { text: 'text-amber-600', badge: 'bg-amber-100 text-amber-700', bar: 'bg-amber-500' };
+            return { text: 'text-green-600', badge: 'bg-green-100 text-green-700', bar: 'bg-green-500' };
+        }
+
+        function factorBarColor(points) {
+            if (points >= 75) return 'bg-green-500';
+            if (points >= 55) return 'bg-indigo-500';
+            if (points >= 40) return 'bg-amber-500';
+            return 'bg-red-500';
+        }
+
+        function metricTile(label, value) {
+            return `<div class="bg-white rounded-xl p-3 border border-gray-100">
+                <p class="text-gray-400 text-xs mb-1">${escapeHtml(label)}</p>
+                <p class="font-semibold text-gray-800">${escapeHtml(value)}</p>
+            </div>`;
+        }
+
+        function renderReport(data) {
+            const colors = scoreColors(data.score);
+
+            document.getElementById('reportMeta').textContent =
+                `Phone ••••${data.phone_number.slice(-4)} · ${formatDate(data.created_at)}`;
+
+            const badge = document.getElementById('scoreBadge');
+            badge.textContent = data.score_band_label;
+            badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3 ${colors.badge}`;
+
+            const scoreEl = document.getElementById('scoreDisplay');
+            scoreEl.textContent = data.score;
+            scoreEl.className = `text-6xl font-bold ${colors.text}`;
+
+            document.getElementById('reportMessage').textContent = data.message;
+
+            // Persona
+            const summary = data.raw_data_summary || {};
+            document.getElementById('personaInfo').innerHTML = `
+                <div class="flex justify-between"><span class="text-gray-500">Archetype</span><span class="font-medium text-gray-800">${escapeHtml(data.persona_label || summary.persona_label || 'NTC User')}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Profile</span><span class="font-medium text-gray-800 text-right max-w-[60%]">${escapeHtml(summary.persona_description || '—')}</span></div>
+                <div class="flex justify-between"><span class="text-gray-500">Score Band</span><span class="font-medium text-gray-800">${escapeHtml(data.score_band_label)}</span></div>
+            `;
+
+            // Key metrics
+            document.getElementById('keyMetrics').innerHTML = [
+                metricTile('Avg Monthly Balance', formatCurrency(summary.avg_monthly_balance)),
+                metricTile('Min Month-End Balance', formatCurrency(summary.min_month_end_balance)),
+                metricTile('Salary Regularity', summary.salary_regularity != null ? `${Math.round(summary.salary_regularity * 100)}%` : '—'),
+                metricTile('Savings Rate', summary.savings_rate != null ? `${Math.round(summary.savings_rate * 100)}%` : '—'),
+                metricTile('Discretionary Spend', summary.discretionary_ratio != null ? `${Math.round(summary.discretionary_ratio * 100)}%` : '—'),
+                metricTile('Total Credits', formatCurrency(summary.total_credits)),
+            ].join('');
+
+            // Factor bars
+            const breakdown = data.score_breakdown || {};
+            const factors = breakdown.factors || {};
+            const factorOrder = ['income_stability', 'balance_cushion', 'savings_discipline', 'essential_payments', 'discretionary_control'];
+
+            document.getElementById('weightedAvg').textContent =
+                breakdown.weighted_average != null ? `Weighted avg: ${breakdown.weighted_average}/100` : '';
+
+            document.getElementById('factorBars').innerHTML = factorOrder
+                .filter(key => factors[key])
+                .map((key, idx) => {
+                    const f = factors[key];
+                    const pct = Math.min(100, Math.max(0, f.score));
+                    const barClass = factorBarColor(pct);
+                    return `<div class="factor-row" style="transition-delay:${idx * 80}ms">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-sm font-semibold text-gray-700">${escapeHtml(f.label || key)}</span>
+                            <span class="text-sm font-bold text-gray-800">${pct}<span class="text-gray-400 font-normal">/100</span>
+                                <span class="text-xs text-gray-400 ml-2">(${Math.round(f.weight * 100)}% weight)</span>
+                            </span>
+                        </div>
+                        <div class="factor-bar"><div class="factor-bar-fill ${barClass}" data-width="${pct}"></div></div>
+                        <p class="text-xs text-gray-500 mt-1.5">${escapeHtml(f.stability_detail || '')}</p>
+                    </div>`;
+                }).join('');
+
+            // Signals
+            document.getElementById('stabilityList').innerHTML = (data.stability_signals || []).map(s =>
+                `<li class="flex items-start text-sm"><span class="text-green-500 mr-2 mt-0.5">✓</span><span class="text-gray-700">${escapeHtml(s)}</span></li>`
+            ).join('') || '<li class="text-gray-400 text-sm italic">No stability signals recorded.</li>';
+
+            document.getElementById('riskList').innerHTML = (data.risk_signals || []).map(s =>
+                `<li class="flex items-start text-sm"><span class="text-orange-500 mr-2 mt-0.5">!</span><span class="text-gray-700">${escapeHtml(s)}</span></li>`
+            ).join('') || '<li class="text-gray-400 text-sm italic">No significant risk signals.</li>';
+
+            document.getElementById('tipsList').innerHTML = (data.tips || []).map((t, i) =>
+                `<li class="bg-white p-4 rounded-xl border border-indigo-50 text-sm text-gray-700 flex gap-3">
+                    <span class="flex-shrink-0 w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center text-xs font-bold">${i + 1}</span>
+                    <span>${escapeHtml(t)}</span>
+                </li>`
+            ).join('');
+
+            document.getElementById('footerId').textContent = data.assessment_id;
+            document.getElementById('footerSource').textContent =
+                data.explanation_source ? `Explanation source: ${data.explanation_source}` : '';
+
+            // Animate in
+            document.querySelectorAll('.fade-in-up').forEach((el, i) => {
+                setTimeout(() => el.classList.add('show'), 80 * i);
+            });
+
+            // Animate factor bars
+            setTimeout(() => {
+                document.querySelectorAll('.factor-bar-fill').forEach(bar => {
+                    bar.style.width = bar.dataset.width + '%';
+                });
+            }, 400);
+        }
+
+        async function loadReport() {
+            try {
+                const res = await fetch(`/api/report/${ASSESSMENT_ID}`);
+                if (!res.ok) throw new Error('Not found');
+                const data = await res.json();
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('reportContent').classList.remove('hidden');
+                renderReport(data);
+            } catch (err) {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('errorState').classList.remove('hidden');
+            }
+        }
+
+        function copyReportLink() {
+            const url = `${window.location.origin}/report/${ASSESSMENT_ID}`;
+            navigator.clipboard.writeText(url).then(() => {
+                alert('Report link copied to clipboard!');
+            }).catch(() => {
+                prompt('Copy this link:', url);
+            });
+        }
+
+        loadReport();
+    </script>
+</body>
+</html>

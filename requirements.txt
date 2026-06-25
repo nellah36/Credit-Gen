@@ -7,5 +7,6 @@ pydantic-settings
 sqlalchemy
 langchain
 langchain-google-genai
+langgraph
 faker
 python-multipart
